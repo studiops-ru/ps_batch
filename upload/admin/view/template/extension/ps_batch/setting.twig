@@ -1,0 +1,118 @@
+{{ header }}{{ column_left }}
+<div id="content" class="psb psb-settings{% if oc4 %} psb-oc4{% endif %}">
+  <div class="page-header">
+    <div class="container-fluid psb-page-heading">
+      <div class="psb-page-actions">
+        {% if can_modify %}<button type="submit" form="psb-form" id="psb-save" aria-label="{{ button_save|e }}" data-toggle="tooltip" title="{{ button_save|e }}" class="btn btn-primary"><i class="fa fa-save"></i></button>{% endif %}
+        <a href="{{ back|e }}" aria-label="{{ button_back|e }}" data-toggle="tooltip" title="{{ button_back|e }}" class="btn btn-default"><i class="fa fa-reply"></i></a>
+      </div>
+      <h1>{{ heading_title|e }}</h1>
+      <ol class="breadcrumb">
+        {% for breadcrumb in breadcrumbs %}
+        <li class="breadcrumb-item">{% if loop.last %}<span aria-current="page">{{ breadcrumb.text|e }}</span>{% else %}<a href="{{ breadcrumb.href|e }}">{{ breadcrumb.text|e }}</a>{% endif %}</li>
+        {% endfor %}
+      </ol>
+    </div>
+  </div>
+  <div class="container-fluid">
+    <div id="psb-alert"></div>
+    {% if not healthy %}
+    <div class="alert alert-warning"><i class="fa fa-exclamation-triangle"></i> {{ text_unhealthy|e }} {{ install_info|e }}
+      {% if can_modify %}<button type="button" class="btn btn-warning btn-xs psb-repair">{{ button_repair|e }}</button>{% endif %}
+    </div>
+    {% endif %}
+    <p><a href="{{ tool|e }}" class="btn btn-success"><i class="fa fa-calculator"></i> {{ button_open_tool|e }}</a></p>
+    <div class="{{ oc4 ? 'card' : 'panel panel-default' }}">
+      <div class="{{ oc4 ? 'card-header' : 'panel-heading' }}">
+        <h3 class="panel-title"><i class="fa fa-pencil"></i> {{ text_edit|e }}</h3>
+      </div>
+      <div class="{{ oc4 ? 'card-body' : 'panel-body' }}">
+        <ul class="nav nav-tabs" role="tablist">
+          <li role="presentation" class="{{ oc4 ? 'nav-item' : 'active' }}"><a class="{{ oc4 ? 'nav-link active' : '' }}" aria-controls="psb-tab-settings" id="psb-settings-link" href="#psb-tab-settings" role="tab" data-bs-toggle="tab" data-toggle="tab">{{ support_tab_settings|e }}</a></li>
+          <li role="presentation" class="nav-item"><a class="{{ oc4 ? 'nav-link' : '' }}" aria-controls="psb-tab-support" id="psb-support-link" href="#psb-tab-support" role="tab" data-bs-toggle="tab" data-toggle="tab">{{ support_tab|e }}</a></li>
+        </ul>
+        <div class="tab-content">
+        <div class="tab-pane active" id="psb-tab-settings" role="tabpanel" aria-labelledby="psb-settings-link">
+        <form id="psb-form" class="psb-settings-form">
+          <div class="psb-field">
+            <label for="psb-status">{{ entry_status|e }}</label>
+            <select id="psb-status" class="{{ oc4 ? 'form-select' : 'form-control' }}" aria-describedby="psb-status-help">
+              <option value="1"{% if status %} selected{% endif %}>{{ text_enabled|e }}</option>
+              <option value="0"{% if not status %} selected{% endif %}>{{ text_disabled|e }}</option>
+            </select>
+            <p class="text-muted" id="psb-status-help">{{ help_status|e }}</p>
+          </div>
+          <div class="psb-field">
+            {% for c in choices %}
+            <fieldset aria-describedby="psb-round-help">
+              <legend>{{ c.label|e }}</legend>
+              <div class="psb-options">
+                {% for o in c.options %}
+                <label><input type="radio" name="{{ c.key|e }}" value="{{ o.value|e }}"{% if o.checked %} checked{% endif %}> {{ o.text|e }}</label>
+                {% endfor %}
+              </div>
+            </fieldset>
+            {% endfor %}
+            <p class="text-muted" id="psb-round-help">{{ help_rounding|e }}</p>
+          </div>
+          <div class="psb-field">
+            <label for="psb-journal-days">{{ entry_journal_days|e }}</label>
+            <input type="number" min="7" max="3650" required name="journal_days" id="psb-journal-days" value="{{ journal_days|e }}" class="form-control" aria-describedby="psb-journal-help">
+            <p class="text-muted" id="psb-journal-help">{{ help_journal_days|e }}</p>
+          </div>
+        </form>
+        <div class="psb-install">
+          <p>{{ redirects|e }}</p>
+          <p>{{ install_info|e }}</p>
+          {% if can_modify %}<button type="button" class="btn {{ oc4 ? 'btn-light' : 'btn-default' }} psb-repair"><i class="fa fa-wrench"></i> {{ button_repair|e }}</button>{% endif %}
+        </div>
+        </div>
+        <div class="tab-pane" id="psb-tab-support" role="tabpanel" aria-labelledby="psb-support-link">{{ support_pane }}</div>
+        </div>
+      </div>
+    </div>
+    {{ support_footer }}
+  </div>
+</div>
+<script>
+(function () {
+  var alertBox = document.getElementById('psb-alert');
+  function show(type, text, trigger) {
+    alertBox.innerHTML = '';
+    var div = document.createElement('div');
+    div.className = 'alert alert-' + type + ' alert-dismissible';
+    div.setAttribute('role', type === 'danger' ? 'alert' : 'status');
+    div.innerHTML = '<button type="button" class="psb-dismiss" aria-label="{{ js_close_notice|escape('js') }}">&times;</button>';
+    div.appendChild(document.createTextNode(text));
+    div.querySelector('button').addEventListener('click', function () {
+      div.remove();
+      trigger.focus();
+    });
+    alertBox.appendChild(div);
+    window.scrollTo(0, 0);
+  }
+  function post(url, body, trigger) {
+    fetch(url, {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body || {})})
+      .then(function (r) { return r.text(); })
+      .then(function (t) { try { return JSON.parse(t); } catch (e) { return {error: '{{ error_request|escape('js') }}'}; } })
+      .then(function (j) { if (j.error) { show('danger', j.error, trigger); } else { show('success', j.success || 'OK', trigger); } })
+      .catch(function () { show('danger', '{{ error_request|escape('js') }}', trigger); });
+  }
+  var save = document.getElementById('psb-save');
+  if (save) {
+    document.getElementById('psb-form').addEventListener('submit', function (event) {
+      event.preventDefault();
+      var settings = {};
+      Array.prototype.forEach.call(document.querySelectorAll('#psb-form [name]'), function (el) {
+        if (el.type === 'radio' && !el.checked) { return; }
+        settings[el.name] = el.value;
+      });
+      post('{{ save|escape('js') }}', {status: document.getElementById('psb-status').value, settings: settings}, save);
+    });
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('.psb-repair'), function (b) {
+    b.addEventListener('click', function () { post('{{ repair|escape('js') }}', {}, b); });
+  });
+})();
+</script>
+{{ footer }}

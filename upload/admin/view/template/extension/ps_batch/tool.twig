@@ -1,0 +1,444 @@
+{{ header }}{{ column_left }}
+<div id="content" class="psb psb-workspace{% if oc4 %} psb-oc4{% endif %}">
+  <div class="page-header">
+    <div class="container-fluid psb-page-heading">
+      {% if settings %}
+      <div class="psb-page-actions">
+        <a href="{{ settings|e }}" data-toggle="tooltip" title="{{ text_edit|e }}" class="btn btn-default"><i class="fa fa-cog"></i></a>
+      </div>
+      {% endif %}
+      <h1>{{ tool_title|e }}</h1>
+      <ol class="breadcrumb">
+        {% for breadcrumb in breadcrumbs %}
+        <li class="breadcrumb-item">{% if loop.last %}<span aria-current="page">{{ breadcrumb.text|e }}</span>{% else %}<a href="{{ breadcrumb.href|e }}">{{ breadcrumb.text|e }}</a>{% endif %}</li>
+        {% endfor %}
+      </ol>
+    </div>
+  </div>
+  <div class="container-fluid">
+    <div id="psb-alert"></div>
+    {% if not healthy %}<div class="alert alert-warning"><i class="fa fa-exclamation-triangle"></i> {{ text_unhealthy|e }}</div>{% endif %}
+    {% if not can_modify %}<div class="alert alert-info"><i class="fa fa-info-circle"></i> {{ text_view_only|e }}</div>{% endif %}
+
+    <div class="well well-sm psb-presets">
+      <div class="psb-preset-controls">
+        <label for="psb-preset">{{ presets_title|e }}</label>
+        <select id="psb-preset" aria-describedby="psb-preset-help" class="form-control">
+          <option value="">{{ text_preset_choose|e }}</option>
+        </select>
+        {% if can_modify %}
+        <button type="button" id="psb-preset-save" class="btn btn-default"><i class="fa fa-floppy-o"></i> {{ button_preset_save|e }}</button>
+        <button type="button" id="psb-preset-delete" class="btn btn-default" disabled><i class="fa fa-trash-o"></i> {{ button_preset_delete|e }}</button>
+        {% endif %}
+      </div>
+      <p class="help-block" id="psb-preset-help">{{ help_presets|e }}</p>
+    </div>
+
+    <form id="psb-form" class="form-horizontal" onsubmit="return false;" autocomplete="off">
+
+    <div class="panel panel-default">
+      <div class="panel-heading"><h3 class="panel-title" id="psb-selection-title"><i class="fa fa-filter"></i> {{ step1_title|e }}</h3></div>
+      <div class="panel-body">
+        <div class="form-group">
+          <label class="col-sm-2 control-label">{{ entry_source|e }}</label>
+          <div class="col-sm-10">
+            <div class="btn-group psb-seg" data-toggle="buttons">
+              <label class="btn btn-default active"><input type="radio" name="source" value="filter" checked /> {{ source_filter|e }}</label>
+              <label class="btn btn-default"><input type="radio" name="source" value="file" /> {{ source_file|e }}</label>
+            </div>
+          </div>
+        </div>
+
+        <div class="psb-when" data-source="filter">
+          <p class="help-block psb-lead">{{ help_filter|e }}</p>
+          <div class="psb-catalog-fields">
+          <div class="form-group">
+            <label class="col-sm-2 control-label" for="psb-cat-input">{{ entry_categories|e }}</label>
+            <div class="col-sm-10">
+              <input type="text" id="psb-cat-input" class="form-control" placeholder="{{ placeholder_categories|e }}" />
+              <div class="psb-error-text" data-error="cat_input"></div>
+              <div id="psb-cats" class="well well-sm psb-picked"></div>
+              <div class="checkbox"><label><input type="checkbox" id="psb-subcategories" checked /> {{ entry_subcategories|e }}</label></div>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="col-sm-2 control-label" for="psb-man-input">{{ entry_manufacturers|e }}</label>
+            <div class="col-sm-10">
+              <input type="text" id="psb-man-input" class="form-control" placeholder="{{ placeholder_manufacturers|e }}" />
+              <div class="psb-error-text" data-error="man_input"></div>
+              <div id="psb-mans" class="well well-sm psb-picked"></div>
+              <button type="button" class="btn btn-link btn-sm psb-link" id="psb-no-man"><i class="fa fa-plus-circle"></i> {{ button_no_manufacturer|e }}</button>
+            </div>
+          </div>
+          </div>
+          <div class="form-group">
+            <div class="col-sm-10 col-sm-offset-2">
+              <button type="button" class="btn btn-link psb-link" data-bs-toggle="collapse" data-toggle="collapse" data-bs-target="#psb-more" data-target="#psb-more" aria-controls="psb-more" aria-expanded="false"><i class="fa fa-caret-down"></i> {{ text_more_conditions|e }} <span id="psb-more-count" class="badge hidden"></span></button>
+            </div>
+          </div>
+          <div id="psb-more" class="collapse">
+            <div class="form-group">
+              <label class="col-sm-2 control-label" for="psb-search">{{ entry_search|e }}</label>
+              <div class="col-sm-10"><input type="text" id="psb-search" class="form-control" /></div>
+            </div>
+            <div class="form-group">
+              <label class="col-sm-2 control-label" for="psb-price-min">{{ entry_price_range|e }}</label>
+              <div class="col-sm-10 form-inline">
+                <input type="text" inputmode="decimal" id="psb-price-min" class="form-control psb-num" placeholder="{{ placeholder_from|e }}" />
+                <span>—</span>
+                <input type="text" inputmode="decimal" id="psb-price-max" class="form-control psb-num" placeholder="{{ placeholder_to|e }}" aria-label="{{ placeholder_to|e }}" />
+                <div class="psb-error-text" data-error="price_min"></div>
+                <div class="psb-error-text" data-error="price_max"></div>
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="col-sm-2 control-label" for="psb-quantity-min">{{ entry_quantity_range|e }}</label>
+              <div class="col-sm-10 form-inline">
+                <input type="text" inputmode="numeric" id="psb-quantity-min" class="form-control psb-num" placeholder="{{ placeholder_from|e }}" />
+                <span>—</span>
+                <input type="text" inputmode="numeric" id="psb-quantity-max" class="form-control psb-num" placeholder="{{ placeholder_to|e }}" aria-label="{{ placeholder_to|e }}" />
+                <div class="psb-error-text" data-error="quantity_min"></div>
+                <div class="psb-error-text" data-error="quantity_max"></div>
+              </div>
+            </div>
+            <div class="form-group">
+              <span class="col-sm-2 control-label" id="psb-lack-label">{{ entry_lack|e }}</span>
+              <div class="col-sm-10" role="group" aria-labelledby="psb-lack-label" aria-describedby="psb-lack-help">
+                <div class="psb-lack-options psb-options">
+                  {% for v in ['image', 'gallery', 'description', 'meta_title', 'seo', 'category', 'manufacturer', 'attribute'] %}
+                  <label><input type="checkbox" name="f_lack" value="{{ v }}"> {{ attribute(_context, 'lack_' ~ v)|e }}</label>
+                  {% endfor %}
+                </div>
+                <p id="psb-lack-help" class="help-block">{{ help_lack|e }}</p>
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="col-sm-2 control-label">{{ entry_status_filter|e }}</label>
+              <div class="col-sm-10">
+                {% for v in ['any', '1', '0'] %}<label class="radio-inline"><input type="radio" name="f_status" value="{{ v }}"{% if v == 'any' %} checked{% endif %} /> {{ attribute(_context, 'option_status_' ~ v)|e }}</label>{% endfor %}
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="col-sm-2 control-label">{{ entry_stock|e }}</label>
+              <div class="col-sm-10">
+                {% for v in ['any', 'in', 'out'] %}<label class="radio-inline"><input type="radio" name="f_stock" value="{{ v }}"{% if v == 'any' %} checked{% endif %} /> {{ attribute(_context, 'option_stock_' ~ v)|e }}</label>{% endfor %}
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="col-sm-2 control-label" for="psb-special-group">{{ entry_special_filter|e }}</label>
+              <div class="col-sm-10 form-inline">
+                {% for v in ['any', 'yes', 'no'] %}<label class="radio-inline"><input type="radio" name="f_special" value="{{ v }}"{% if v == 'any' %} checked{% endif %} /> {{ attribute(_context, 'option_special_' ~ v)|e }}</label>{% endfor %}
+                <span class="psb-inline-label">{{ text_for_group|e }}</span>
+                <select id="psb-special-group" class="form-control input-sm">
+                  {% for g in groups %}<option value="{{ g.id }}"{% if g.id == default_group %} selected{% endif %}>{{ g.name|e }}</option>{% endfor %}
+                </select>
+              </div>
+            </div>
+          </div>
+          <div class="form-group">
+            <div class="col-sm-10 col-sm-offset-2 psb-action-bar">
+              <button type="button" id="psb-show" class="btn btn-primary"><i class="fa fa-search"></i> {{ button_show|e }}</button>
+              <button type="button" id="psb-reset" class="btn btn-default">{{ button_reset|e }}</button>
+            </div>
+          </div>
+          <div id="psb-products"></div>
+        </div>
+
+        <div class="psb-when" data-source="file">
+          <p class="help-block psb-lead">{{ help_file|e }}</p>
+          <div class="form-group">
+            <label class="col-sm-2 control-label" for="psb-file">{{ entry_file|e }}</label>
+            <div class="col-sm-10">
+              <div class="psb-file-row">
+                <input type="file" id="psb-file" accept=".xlsx,.csv,.txt" />
+                <button type="button" id="psb-upload" class="btn btn-primary"><i class="fa fa-upload"></i> {{ button_upload|e }}</button>
+              </div>
+              <p class="help-block">{{ help_file_formats|e }}{% if not zip %} {{ text_no_xlsx|e }}{% endif %}</p>
+              <div id="psb-file-info"></div>
+            </div>
+          </div>
+          <div id="psb-file-map" class="hidden">
+            <div class="form-group">
+              <label class="col-sm-2 control-label" for="psb-file-key">{{ entry_file_key|e }}</label>
+              <div class="col-sm-10 form-inline">
+                <select id="psb-file-key" class="form-control"></select>
+                <span class="psb-inline-label">{{ text_file_match|e }}</span>
+                <select id="psb-file-field" class="form-control">
+                  {% for f in fields %}<option value="{{ f.value|e }}">{{ f.text|e }}</option>{% endfor %}
+                </select>
+                <label class="checkbox-inline psb-inline-label"><input type="checkbox" id="psb-file-header" /> {{ entry_file_header|e }}</label>
+              </div>
+            </div>
+            <div class="form-group" id="psb-file-value">
+              <label class="col-sm-2 control-label" for="psb-file-price" data-price="{{ entry_file_price|e }}">{{ entry_file_price|e }}</label>
+              <div class="col-sm-10 form-inline">
+                <select id="psb-file-price" class="form-control"></select>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel panel-default">
+      <div class="panel-heading"><h3 class="panel-title"><i class="fa fa-pencil"></i> {{ step2_title|e }}</h3></div>
+      <div class="panel-body">
+        <div class="form-group">
+          <label class="col-sm-2 control-label">{{ entry_section|e }}</label>
+          <div class="col-sm-10">
+            <div class="btn-group psb-seg psb-sections" data-toggle="buttons">
+              {% for s in ['prices', 'data', 'texts', 'links', 'attrs', 'options', 'images', 'rewards', 'copy'] %}
+              <label class="btn btn-default{% if s == 'prices' %} active{% endif %}"><input type="radio" name="section" value="{{ s }}"{% if s == 'prices' %} checked{% endif %} /> {{ attribute(_context, 'section_' ~ s)|e }}</label>
+              {% endfor %}
+            </div>
+            {% for s in ['data', 'texts', 'links', 'attrs', 'options', 'images', 'rewards', 'copy'] %}
+            <p class="help-block psb-when" data-section="{{ s }}">{{ attribute(_context, 'help_section_' ~ s)|e }}</p>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div id="psb-editor"></div>
+
+        <div class="psb-when" data-section="prices">
+        <div class="form-group">
+          <label class="col-sm-2 control-label">{{ entry_target|e }}</label>
+          <div class="col-sm-10">
+            <div class="btn-group psb-seg" data-toggle="buttons">
+              {% for t in ['price', 'special', 'discount', 'option'] %}
+              <label class="btn btn-default{% if t == 'price' %} active{% endif %}{% if t == 'option' %} psb-when{% endif %}"{% if t == 'option' %} data-source="filter"{% endif %}><input type="radio" name="target" value="{{ t }}"{% if t == 'price' %} checked{% endif %} /> {{ attribute(_context, 'target_' ~ t)|e }}</label>
+              {% endfor %}
+            </div>
+            {% for t in ['price', 'special', 'discount', 'option'] %}
+            <p class="help-block psb-when" data-target="{{ t }}">{% if t == 'price' and groups|length < 2 %}{{ help_target_price_one|e }}{% else %}{{ attribute(_context, 'help_target_' ~ t)|e }}{% endif %}</p>
+            {% endfor %}
+          </div>
+        </div>
+
+        {% if groups|length > 1 %}
+        <div class="form-group psb-when" data-target="price">
+          <label class="col-sm-2 control-label">{{ entry_price_for|e }}</label>
+          <div class="col-sm-10">
+            <div class="radio"><label><input type="radio" name="price_for" value="all" checked /> {{ price_for_all|e }}</label></div>
+            <div class="radio"><label><input type="radio" name="price_for" value="groups" /> {{ price_for_groups|e }}</label></div>
+            <p class="help-block psb-when" data-for="groups">{{ help_price_for_groups|e }}</p>
+          </div>
+        </div>
+        {% endif %}
+
+        <div class="form-group psb-when" data-target="option">
+          <label class="col-sm-2 control-label" for="psb-option">{{ entry_option|e }}</label>
+          <div class="col-sm-10">
+            <select id="psb-option" class="form-control">
+              <option value="0">{{ text_option_all|e }}</option>
+              {% for o in options %}<option value="{{ o.id }}">{{ o.name|e }} ({{ o.values }}{% if o.priced %}, {{ text_option_priced|format(o.priced)|e }}{% endif %})</option>{% endfor %}
+            </select>
+            <div class="psb-error-text" data-error="option_id"></div>
+            <div class="checkbox"><label><input type="checkbox" name="keep_zero" checked /> {{ entry_keep_zero|e }}</label></div>
+          </div>
+        </div>
+
+        <div class="form-group psb-when" data-target="special discount price" data-for="groups" data-field="groups">
+          <label class="col-sm-2 control-label">{{ entry_groups|e }}</label>
+          <div class="col-sm-10">
+            {% for g in groups %}
+            <label class="checkbox-inline"><input type="checkbox" name="groups" value="{{ g.id }}"{% if g.id == default_group %} checked{% endif %} /> {{ g.name|e }}{% if g.id == default_group %} <span class="text-muted">({{ text_default_group|e }})</span>{% endif %}</label>
+            {% endfor %}
+            <div class="psb-error-text" data-error="groups"></div>
+          </div>
+        </div>
+
+        <div class="form-group psb-when" data-target="special discount" data-source="filter">
+          <label class="col-sm-2 control-label">{{ entry_mode|e }}</label>
+          <div class="col-sm-10">
+            {% for m in ['set', 'change', 'delete'] %}
+            <div class="radio">
+              <label><input type="radio" name="mode" value="{{ m }}"{% if m == 'set' %} checked{% endif %} />
+                <span class="psb-when" data-target="special">{{ attribute(_context, 'mode_special_' ~ m)|e }}</span><span class="psb-when" data-target="discount">{{ attribute(_context, 'mode_discount_' ~ m)|e }}</span></label>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div class="form-group psb-when" data-target="special discount" data-mode="change">
+          <div class="col-sm-10 col-sm-offset-2">
+            <label class="checkbox-inline"><input type="checkbox" name="change_price" checked /> {{ entry_change_price|e }}</label>
+            <label class="checkbox-inline"><input type="checkbox" name="change_dates" /> {{ entry_change_dates|e }}</label>
+            <div class="psb-error-text" data-error="change_price"></div>
+          </div>
+        </div>
+
+        <div class="form-group psb-when psb-formula" data-mode="set change" data-field="value">
+          <label class="col-sm-2 control-label" for="psb-value">{{ entry_op|e }}</label>
+          <div class="col-sm-10">
+            <div class="psb-formula-row">
+              <span class="psb-base psb-when" data-target="special discount" data-mode="set" data-source="filter">{{ text_base_product|e }}</span>
+              <span class="psb-base psb-when" data-target="price" data-for="groups" data-source="filter">{{ text_base_group|e }}</span>
+              <span class="psb-base psb-when" data-source="file">{{ text_base_file|e }}</span>
+              <span class="psb-base psb-when" data-target="special discount option" data-mode="change">{{ text_base_row|e }}</span>
+              <div class="btn-group psb-seg psb-ops" data-toggle="buttons">
+                {% for o in ops %}
+                <label class="btn btn-default{% if o.value == 'addp' %} active{% endif %}{% if o.value == 'round' %} psb-op-round{% endif %}" title="{{ o.title|e }}"><input type="radio" name="op" value="{{ o.value|e }}"{% if o.value == 'addp' %} checked{% endif %} /> {{ o.symbol|e }}</label>
+                {% endfor %}
+              </div>
+              <input type="text" inputmode="decimal" id="psb-value" name="value" class="form-control psb-num psb-value" placeholder="{{ placeholder_value|e }}" aria-label="{{ entry_value|e }}" />
+            </div>
+            <div class="psb-error-text" data-error="value"></div>
+            <div class="psb-error-text" data-error="op"></div>
+            <p class="help-block psb-when" data-target="price" data-for="all" data-source="filter">{{ help_op_price|e }}</p>
+            <p class="help-block psb-when" data-target="price" data-for="groups" data-source="filter">{{ help_op_group|e }}</p>
+            <p class="help-block psb-when" data-target="option">{{ help_op_option|e }}</p>
+            <p class="help-block psb-when" data-target="special discount" data-mode="set" data-source="filter">{{ help_op_set|e }}</p>
+            <p class="help-block psb-when" data-target="special discount" data-mode="change">{{ help_op_change|e }}</p>
+            <p class="help-block psb-when" data-source="file">{{ help_op_file|e }}</p>
+            <p class="help-block">{{ help_op_round|e }}</p>
+          </div>
+        </div>
+
+        <div class="form-group psb-when" data-target="price" data-for="groups">
+          <label class="col-sm-2 control-label">{{ entry_missing|e }}</label>
+          <div class="col-sm-10">
+            <label class="radio-inline"><input type="radio" name="missing" value="create" checked /> {{ missing_create|e }}</label>
+            <label class="radio-inline"><input type="radio" name="missing" value="skip" /> {{ missing_skip|e }}</label>
+            <p class="help-block">{{ help_missing|e }}</p>
+          </div>
+        </div>
+
+        <div class="form-group psb-when" data-target="price">
+          <label class="col-sm-2 control-label">{{ entry_cascade|e }}</label>
+          <div class="col-sm-10">
+            <label class="checkbox-inline"><input type="checkbox" name="cascade_discount" /> <span class="psb-when" data-for="all">{{ entry_cascade_discount|e }}</span><span class="psb-when" data-for="groups">{{ entry_cascade_discount_group|e }}</span></label>
+            <label class="checkbox-inline"><input type="checkbox" name="cascade_special" /> <span class="psb-when" data-for="all">{{ entry_cascade_special|e }}</span><span class="psb-when" data-for="groups">{{ entry_cascade_special_group|e }}</span></label>
+            <p class="help-block psb-when" data-for="all">{{ help_cascade|e }}</p>
+            <p class="help-block psb-when" data-for="groups">{{ help_cascade_group|e }}</p>
+          </div>
+        </div>
+
+        <div class="form-group psb-when" data-target="discount" data-mode="set" data-field="quantity">
+          <label class="col-sm-2 control-label" for="psb-quantity">{{ entry_quantity|e }}</label>
+          <div class="col-sm-10">
+            <input type="number" min="1" id="psb-quantity" name="quantity" value="1" class="form-control psb-num" />
+            <div class="psb-error-text" data-error="quantity"></div>
+          </div>
+        </div>
+
+        <div class="form-group psb-when psb-dates" data-target="special discount" data-mode="set change" data-field="date_start date_end">
+          <label class="col-sm-2 control-label" for="psb-date-start">{{ entry_date_start|e }}</label>
+          <div class="col-sm-10 form-inline">
+            <input type="date" id="psb-date-start" name="date_start" class="form-control" />
+            <label for="psb-date-end" class="psb-inline-label">{{ entry_date_end|e }}</label>
+            <input type="date" id="psb-date-end" name="date_end" class="form-control" />
+            <div class="psb-error-text" data-error="date_start"></div>
+            <div class="psb-error-text" data-error="date_end"></div>
+            <p class="help-block psb-when" data-mode="set">{{ help_dates|e }}</p>
+            <p class="help-block psb-when" data-mode="change">{{ help_dates_change|e }} {{ help_dates|e }}</p>
+          </div>
+        </div>
+
+        <div class="form-group psb-when" data-target="special discount" data-mode="set">
+          <label class="col-sm-2 control-label"><span class="psb-when" data-target="special">{{ entry_existing_special|e }}</span><span class="psb-when" data-target="discount">{{ entry_existing_discount|e }}</span></label>
+          <div class="col-sm-10">
+            <label class="radio-inline"><input type="radio" name="existing" value="replace" checked /> {{ existing_replace|e }}</label>
+            <label class="radio-inline"><input type="radio" name="existing" value="add" /> {{ existing_add|e }}</label>
+          </div>
+        </div>
+
+        <div class="form-group psb-when" data-target="special discount" data-mode="change">
+          <label class="col-sm-2 control-label">{{ entry_scope_change|e }}</label>
+          <div class="col-sm-10">
+            <label class="radio-inline"><input type="radio" name="scope_change" value="current" checked /> {{ scope_current|e }}</label>
+            <label class="radio-inline"><input type="radio" name="scope_change" value="all" /> {{ scope_all|e }}</label>
+          </div>
+        </div>
+
+        <div class="form-group psb-when" data-target="special discount" data-mode="delete">
+          <label class="col-sm-2 control-label">{{ entry_scope_delete|e }}</label>
+          <div class="col-sm-10">
+            <label class="radio-inline"><input type="radio" name="scope_delete" value="all" checked /> {{ scope_delete_all|e }}</label>
+            <label class="radio-inline"><input type="radio" name="scope_delete" value="expired" /> {{ scope_expired|e }}</label>
+          </div>
+        </div>
+
+        <div class="form-group psb-when" data-target="discount" data-mode="change delete" data-field="qty_filter">
+          <label class="col-sm-2 control-label" for="psb-qty-filter">{{ entry_qty_filter|e }}</label>
+          <div class="col-sm-10">
+            <input type="number" min="1" id="psb-qty-filter" name="qty_filter" class="form-control psb-num" placeholder="{{ placeholder_qty_filter|e }}" />
+            <div class="psb-error-text" data-error="qty_filter"></div>
+          </div>
+        </div>
+
+        <div class="psb-when" data-target="special" data-mode="set">
+          <div class="form-group">
+            <div class="col-sm-10 col-sm-offset-2">
+              <button type="button" class="btn btn-link btn-sm psb-link" data-bs-toggle="collapse" data-toggle="collapse" data-bs-target="#psb-advanced" data-target="#psb-advanced" aria-controls="psb-advanced" aria-expanded="false"><i class="fa fa-caret-down"></i> {{ text_advanced|e }}</button>
+            </div>
+          </div>
+          <div id="psb-advanced" class="collapse">
+            <div class="form-group" data-field="priority">
+              <label class="col-sm-2 control-label" for="psb-priority">{{ entry_priority|e }}</label>
+              <div class="col-sm-10">
+                <input type="number" min="0" id="psb-priority" name="priority" value="1" class="form-control psb-num" />
+                <div class="psb-error-text" data-error="priority"></div>
+                <p class="help-block">{{ help_priority|e }}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <fieldset class="psb-when psb-rounding" data-mode="set change">
+          <legend>{{ entry_rounding|e }}</legend>
+          <div class="form-group">
+            <label class="col-sm-2 control-label">{{ entry_precision|e }}</label>
+            <div class="col-sm-10">
+              {% for o in precisions %}<label class="radio-inline"><input type="radio" name="round_precision" value="{{ o.value|e }}"{% if o.value == rounding.round_precision %} checked{% endif %} /> {{ o.text|e }}</label>{% endfor %}
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="col-sm-2 control-label">{{ entry_round_direction|e }}</label>
+            <div class="col-sm-10">
+              {% for o in modes %}<label class="radio-inline"><input type="radio" name="round_mode" value="{{ o.value|e }}"{% if o.value == rounding.round_mode %} checked{% endif %} /> {{ o.text|e }}</label>{% endfor %}
+            </div>
+          </div>
+          <div class="form-group psb-when" data-target="price special discount">
+            <label class="col-sm-2 control-label">{{ entry_pretty|e }}</label>
+            <div class="col-sm-10">
+              {% for o in prettys %}<label class="radio-inline"><input type="radio" name="round_pretty" value="{{ o.value|e }}"{% if o.value == rounding.round_pretty %} checked{% endif %} /> {{ o.text|e }}</label>{% endfor %}
+              <p class="help-block">{{ help_pretty|e }}</p>
+            </div>
+          </div>
+        </fieldset>
+        </div>
+      </div>
+    </div>
+
+    </form>
+
+    <div class="panel panel-default">
+      <div class="panel-heading"><h3 class="panel-title" id="psb-preview-title"><i class="fa fa-check-square-o"></i> {{ step3_title|e }}</h3></div>
+      <div class="panel-body">
+        <p class="help-block psb-lead">{{ help_step3|e }}</p>
+        <p class="psb-action-bar">
+          <button type="button" id="psb-preview" class="btn btn-default"><i class="fa fa-eye"></i> {{ button_preview|e }}</button>
+          {% if can_modify %}<button type="button" id="psb-apply" class="btn btn-primary" disabled><i class="fa fa-check"></i> <span>{{ button_apply|e }}</span></button>{% endif %}
+          <button type="button" id="psb-export" class="btn btn-link" disabled><i class="fa fa-download"></i> {{ button_export|e }}</button>
+        </p>
+        <div id="psb-run"></div>
+        <div id="psb-result"></div>
+      </div>
+    </div>
+
+    <div class="panel panel-default">
+      <div class="panel-heading"><h3 class="panel-title" id="psb-journal-title"><i class="fa fa-history"></i> {{ journal_title|e }}</h3></div>
+      <div class="panel-body">
+        <p class="help-block">{{ help_journal|format(rounding.journal_days)|e }}</p>
+        <div id="psb-journal"></div>
+        <button type="button" id="psb-journal-more" class="btn btn-default btn-sm hidden">{{ button_journal_more|e }}</button>
+      </div>
+    </div>
+    {{ support_footer }}
+  </div>
+</div>
+<form id="psb-export-form" method="post" action="" target="_blank" class="hidden"><input type="hidden" name="payload" value="" /></form>
+<script>window.PS_BATCH = {{ config }};</script>
+<script src="{{ script|e }}"></script>
+<script src="{{ editor_script|e }}"></script>
+{{ footer }}
